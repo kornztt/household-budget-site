@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>家计本 · 家庭预算管家</title>
+<meta name="description" content="家计本：给三口之家用的家庭预算工具，记账、分类预算、50/30/20 分配和储蓄目标计算，数据只保存在本机浏览器。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#/overview">
+      <span class="brand-mark" aria-hidden="true">¥</span>
+      <span class="brand-text"><strong>家计本</strong><em>家庭预算管家</em></span>
+    </a>
+    <nav class="mainnav" aria-label="主导航">
+      <a href="#/overview" data-nav="overview">总览</a>
+      <a href="#/ledger" data-nav="ledger">记账</a>
+      <a href="#/budget" data-nav="budget">分类预算</a>
+      <a href="#/tools" data-nav="tools">工具</a>
+      <a href="#/report" data-nav="report">报表</a>
+    </nav>
+    <span class="month-chip" id="monthChip"></span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="view-overview" class="view" aria-label="月度总览"></section>
+  <section id="view-ledger" class="view" aria-label="记账" hidden></section>
+  <section id="view-budget" class="view" aria-label="分类预算" hidden></section>
+  <section id="view-tools" class="view" aria-label="预算工具" hidden></section>
+  <section id="view-report" class="view" aria-label="报表与趋势" hidden></section>
+</main>
+
+<footer class="wrap foot">
+  <p>家计本 · 数据只保存在本机浏览器（localStorage），不上传、不联网。示例数据来自一个三口之家的 11 月账本，全部可以改、可以删。</p>
+  <p><a href="#/overview">总览</a> · <a href="#/ledger">记账</a> · <a href="#/budget">分类预算</a> · <a href="#/tools">工具</a> · <a href="#/report">报表</a></p>
+</footer>
+
+<script src="js/store.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/calc.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
