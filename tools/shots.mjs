@@ -13,14 +13,24 @@ const browser = await firefox.launch({
 });
 const errors = [];
 
-async function shot(name, width, height, view, interact) {
+async function shot(name, width, height, view, interact, scrollSel) {
   const page = await browser.newPage({ viewport: { width, height } });
   page.on('pageerror', (e) => errors.push(name + ' pageerror: ' + String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(name + ' console: ' + m.text()); });
   await page.goto(BASE + '#/' + view, { waitUntil: 'load', timeout: 30000 });
   await page.waitForTimeout(1200);
   if (interact) await interact(page);
-  await page.evaluate(() => window.scrollTo(0, 0));
+  if (scrollSel) {
+    // 把指定卡片完整滚进视口（贴住吸顶栏下方），不从页顶硬切
+    await page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      const topbar = document.querySelector('.topbar').getBoundingClientRect().height;
+      const y = el.getBoundingClientRect().top + window.scrollY - topbar - 8;
+      window.scrollTo(0, Math.max(0, y));
+    }, scrollSel);
+  } else {
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
   await page.waitForTimeout(600);
   await page.screenshot({ path: OUT + name, type: 'jpeg', quality: 80 });
   console.log('shot', name, width + 'x' + height);
@@ -29,8 +39,9 @@ async function shot(name, width, height, view, interact) {
 
 // 01 封面：总览，收入/支出/结余 + 环形图 + 预算条一眼可见
 await shot('01-cover.jpg', 1280, 720, 'overview');
-// 02 记账：填好一笔账的表单（不提交，展示表单状态）+ 明细表
-await shot('02-ledger.jpg', 1280, 720, 'ledger', async (page) => {
+// 02 记账：填好一笔账的表单（不提交，展示表单状态）+ 明细表（分页后 5 行能收进框内，用 800 高取景）
+// 03 工具：把月收入改成 20000，确认两台计算器都算出真实结果
+await shot('02-ledger.jpg', 1280, 800, 'ledger', async (page) => {
   await page.fill('#fAmount', '268');
   await page.fill('#fNote', '超市周采购');
   await page.selectOption('#fCat', 'food');
@@ -42,8 +53,8 @@ await shot('03-tools.jpg', 1280, 720, 'tools', async (page) => {
   await page.fill('#inHave', '20000');
   await page.fill('#inMonthly', '5000');
 });
-// 04 手机：总览 390x844
-await shot('04-phone.jpg', 390, 844, 'overview');
+// 04 手机：总览 390x844，滚动到“支出去哪了”卡片完整取景（手机上 KPI 卡占大半屏，页顶拍环形图会被拦腰切断）
+await shot('04-phone.jpg', 390, 844, 'overview', null, '#view-overview .grid2 .card');
 
 console.log('console errors:', errors.length ? errors : 'none');
 await browser.close();

@@ -13,6 +13,8 @@ var VIEW_TITLES = {
 var editingId = null;      /* 正在编辑的那笔账，null 表示新增模式 */
 var ledgerFilter = 'all';  /* 记账筛选：all / expense / income */
 var ledgerCat = 'all';     /* 记账分类筛选 */
+var ledgerPage = 1;        /* 明细分页：第几页 */
+var LEDGER_PAGE_SIZE = 4;  /* 明细每页笔数：4 行正好收进 1280x800 的记账截图 */
 
 function $(id) { return document.getElementById(id); }
 function esc(s) {
@@ -86,7 +88,7 @@ function renderOverview() {
     if ((spent[CATEGORIES[o].id] || 0) > (Store.budgets[CATEGORIES[o].id] || 0)) overNames.push(CATEGORIES[o].name);
   }
   var overHint = overNames.length > 0
-    ? overNames.join('、') + '已超预算，超支部分建议从其他分类里调剂。<a href="#/budget">去调整预算 →</a>'
+    ? overNames.join('、') + '已超预算，建议从其他分类调剂。<a href="#/budget">去调整预算 →</a>'
     : '各分类都在预算内，继续保持。<a href="#/budget">去调整预算 →</a>';
   var recent = Store.monthTransactions(key).slice().sort(function (a, b) {
     return b.date < a.date ? -1 : (b.date > a.date ? 1 : 0);
@@ -139,7 +141,11 @@ function renderLedger() {
     if (shown[i].type === 'income') sumIn += shown[i].amount;
     else sumOut += shown[i].amount;
   }
-  var rows = shown.map(function (tx) {
+  var pageCount = Math.max(1, Math.ceil(shown.length / LEDGER_PAGE_SIZE));
+  if (ledgerPage > pageCount) ledgerPage = pageCount;
+  if (ledgerPage < 1) ledgerPage = 1;
+  var pageRows = shown.slice((ledgerPage - 1) * LEDGER_PAGE_SIZE, ledgerPage * LEDGER_PAGE_SIZE);
+  var rows = pageRows.map(function (tx) {
     var cat = Store.categoryById(tx.category);
     return '<tr><td>' + esc(tx.date) + '</td>' +
       '<td><span class="cat-tag" style="background:' + cat.color + '">' + cat.name + '</span></td>' +
@@ -162,7 +168,7 @@ function renderLedger() {
     '<p class="sub">' + monthLabel(key) + '共 ' + all.length + ' 笔 · 支出 ' + fmtMoney(sumOut) + '，收入 ' + fmtMoney(sumIn) + '（按当前筛选合计）。</p>' +
     '<div class="card"><h2>' + (editing ? '编辑这笔账' : '记一笔') + '</h2>' +
       '<form id="txForm"><div class="form-grid form-grid-4">' +
-        '<div class="field"><label for="fDate">日期</label><input id="fDate" type="date" value="' + (editing ? editing.date : todayStr()) + '" required></div>' +
+        '<div class="field"><label for="fDate">日期</label><input id="fDate" type="text" inputmode="numeric" placeholder="2026-11-27" value="' + (editing ? editing.date : todayStr()) + '" required></div>' +
         '<div class="field"><label>类型</label><div class="seg">' +
           '<button type="button" id="segExpense" class="' + ((!editing || editing.type === 'expense') ? 'on-expense' : '') + '">支出</button>' +
           '<button type="button" id="segIncome" class="' + ((editing && editing.type === 'income') ? 'on-income' : '') + '">收入</button>' +
@@ -188,11 +194,16 @@ function renderLedger() {
         '</select>' +
         '<span class="count">共 ' + shown.length + ' 笔</span>' +
       '</div>' +
-      '<table><thead><tr><th>日期</th><th>分类</th><th class="hide-mobile">备注</th><th style="text-align:right">金额</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      '<table><thead><tr><th>日期</th><th>分类</th><th class="hide-mobile">备注</th><th style="text-align:right">金额</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="pager"><button class="rowbtn" type="button" id="pgPrev"' + (ledgerPage <= 1 ? ' disabled' : '') + '>上一页</button>' +
+      '<span>第 ' + ledgerPage + ' / ' + pageCount + ' 页</span>' +
+      '<button class="rowbtn" type="button" id="pgNext"' + (ledgerPage >= pageCount ? ' disabled' : '') + '>下一页</button></div></div>';
 
   bindLedgerForm(editing);
-  $('filterType').addEventListener('change', function (ev) { ledgerFilter = ev.target.value; renderLedger(); });
-  $('filterCat').addEventListener('change', function (ev) { ledgerCat = ev.target.value; renderLedger(); });
+  $('pgPrev').addEventListener('click', function () { if (ledgerPage > 1) { ledgerPage--; renderLedger(); } });
+  $('pgNext').addEventListener('click', function () { if (ledgerPage < pageCount) { ledgerPage++; renderLedger(); } });
+  $('filterType').addEventListener('change', function (ev) { ledgerFilter = ev.target.value; ledgerPage = 1; renderLedger(); });
+  $('filterCat').addEventListener('change', function (ev) { ledgerCat = ev.target.value; ledgerPage = 1; renderLedger(); });
   var dels = document.querySelectorAll('[data-del]');
   for (var d = 0; d < dels.length; d++) {
     dels[d].addEventListener('click', function (ev) {
@@ -225,14 +236,18 @@ function bindLedgerForm(editing) {
   $('resetData').addEventListener('click', function () {
     Store.resetAll();
     editingId = null;
-    ledgerFilter = 'all'; ledgerCat = 'all';
+    ledgerFilter = 'all'; ledgerCat = 'all'; ledgerPage = 1;
     renderLedger();
     $('formMsg').textContent = '已恢复示例数据。';
   });
   $('txForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var amount = parseFloat($('fAmount').value);
-    var date = $('fDate').value;
+    var date = $('fDate').value.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(new Date(date).getTime())) {
+      $('formMsg').textContent = '日期请按 2026-11-27 的格式填。';
+      return;
+    }
     if (!date || !(amount > 0)) {
       $('formMsg').textContent = '请填好日期和大于 0 的金额。';
       return;
@@ -251,6 +266,7 @@ function bindLedgerForm(editing) {
       $('formMsg').textContent = '已保存修改。';
     } else {
       Store.addTransaction(patch);
+      ledgerPage = 1;
       renderLedger();
       $('formMsg').textContent = '已记一笔 ' + fmtMoney(patch.amount) + '。';
     }
@@ -320,7 +336,7 @@ function renderTools() {
         '<div class="field"><label>还要攒</label><div class="goal-line" id="goalRest">—</div></div>' +
       '</div>' +
       '<p class="goal-line" id="goalOut">—</p>' +
-      '<p class="hint">按每月存 ¥4,000 算，¥60,000 的目标 12 个月达成；每月多存 ¥500，就能提前 2 个月。</p></div>';
+      '<p class="hint" id="goalHint"></p></div>';
 
   function update503020() {
     var r = calc503020(parseFloat($('inIncome').value));
@@ -336,10 +352,15 @@ function renderTools() {
     $('goalRest').textContent = '¥' + String(Math.max(0, r.target - r.have)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     if (r.done) {
       $('goalOut').innerHTML = '<span class="done">目标已达成</span>：已有存款 ' + fmtMoney(r.have) + ' 已达到目标 ' + fmtMoney(r.target) + '，可以开始下一个目标了。';
+      $('goalHint').textContent = '目标已达成，每月多存也用不上了，先想想下一个目标吧。';
     } else if (r.months === null) {
       $('goalOut').textContent = '每月存入要大于 0 才能算出时间，先填每月能存多少。';
+      $('goalHint').textContent = '';
     } else {
       $('goalOut').innerHTML = '需要 <b>' + r.months + ' 个月</b>，预计 <b>' + r.doneYear + ' 年 ' + r.doneMonth + ' 月</b>达成目标。';
+      var monthsPlus = Math.ceil(Math.max(0, r.target - r.have) / (r.monthly + 500));
+      var saved = Math.max(0, r.months - monthsPlus);
+      $('goalHint').textContent = '按每月存 ' + fmtMoney(r.monthly) + ' 算，' + fmtMoney(r.target) + ' 的目标 ' + r.months + ' 个月达成；每月多存 ¥500，就能提前 ' + saved + ' 个月。';
     }
   }
   $('inIncome').addEventListener('input', update503020);
