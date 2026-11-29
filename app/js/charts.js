@@ -89,3 +89,23 @@ function budgetBar(spent, budget) {
   var width = Math.min(pct, 100);
   return '<div class="' + cls + '" role="img" aria-label="已用 ' + pct + '%"><i style="width:' + width + '%"></i></div>';
 }
+
+/* 存钱罐：本月结余装进罐子，水位 = 储蓄率，罐口三枚金币。
+   这是全站唯一的 Signature 细节：换个产品名，这只罐子就不成立。 */
+function savingsJar(rate) {
+  var W = 72, H = 106;
+  var r = Math.max(4, Math.min(96, rate));
+  var bodyTop = 18, bodyBottom = 98, bodyH = bodyBottom - bodyTop;
+  var fillH = bodyH * r / 100;
+  var fillTop = bodyBottom - fillH;
+  var coinY = Math.max(26, fillTop - 4);
+  return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="存钱罐，储蓄率 ' + rate + '%">' +
+    '<defs><clipPath id="jarClip"><rect x="10" y="' + bodyTop + '" width="52" height="' + bodyH + '" rx="12" /></clipPath></defs>' +
+    '<rect x="6" y="6" width="60" height="11" rx="5" fill="#f5b942" stroke="#1f5c39" stroke-width="2.5" />' +
+    '<g clip-path="url(#jarClip)"><rect x="10" y="' + fillTop.toFixed(1) + '" width="52" height="' + fillH.toFixed(1) + '" fill="#2e7d4f" /></g>' +
+    '<rect x="10" y="' + bodyTop + '" width="52" height="' + bodyH + '" rx="12" fill="none" stroke="#1f5c39" stroke-width="3" />' +
+    '<circle cx="26" cy="' + coinY.toFixed(1) + '" r="7.5" fill="#f5b942" stroke="#b96a00" stroke-width="2" />' +
+    '<circle cx="42" cy="' + (coinY - 5).toFixed(1) + '" r="7.5" fill="#f5b942" stroke="#b96a00" stroke-width="2" />' +
+    '<circle cx="54" cy="' + (coinY + 1).toFixed(1) + '" r="6" fill="#f5b942" stroke="#b96a00" stroke-width="2" />' +
+    '</svg>';
+}

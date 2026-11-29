@@ -107,7 +107,8 @@ function renderOverview() {
     '<div class="grid3">' +
       '<div class="card stat income"><div class="label">本月收入</div><div class="num">' + fmtMoney(t.income) + '</div><div class="note">工资 ¥15,000 ＋ 副业 ¥3,000</div></div>' +
       '<div class="card stat expense"><div class="label">本月支出</div><div class="num">' + fmtMoney(t.expense) + '</div><div class="note">预算总额 ' + fmtMoney(budgetTotal) + '，已用 ' + Math.round((spentTotal / budgetTotal) * 100) + '%</div></div>' +
-      '<div class="card stat balance"><div class="label">本月结余</div><div class="num">' + fmtMoney(t.balance) + '</div><div class="note">储蓄率 ' + saveRate + '% · 相当于每天能存下 ¥' + Math.round(t.balance / 30) + '</div></div>' +
+      '<div class="card stat balance"><div class="jar-wrap">' + savingsJar(saveRate) +
+        '<div class="jar-text"><div class="label">本月结余</div><div class="num">' + fmtMoney(t.balance) + '</div><div class="note">储蓄率 ' + saveRate + '% · 每天存 ¥' + Math.round(t.balance / 30) + '</div></div></div></div>' +
     '</div>' +
     '<div class="grid2">' +
       '<div class="card"><h2>支出去哪了</h2>' + donutChart(spent, t.expense) + '</div>' +

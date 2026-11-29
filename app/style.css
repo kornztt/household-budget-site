@@ -78,6 +78,11 @@ main { padding: 14px 0 8px; }
 .stat.expense .num { color: var(--red); }
 .stat.balance .num { color: var(--green-deep); }
 .stat.balance { background: #eef6ef; border-color: #cfe3d3; }
+
+/* 存钱罐：结余卡里的 Signature 细节 */
+.jar-wrap { display: flex; align-items: center; gap: 14px; }
+.jar-wrap svg { flex: none; }
+.jar-text { min-width: 0; }
 .rate-line { font-size: 14px; color: var(--muted); margin: 0 0 18px; }
 .rate-line b { color: var(--green-deep); }
 
